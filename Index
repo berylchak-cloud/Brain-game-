@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>長者益智問答遊戲</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #FDF6E3;
+    --card: #FFFDF7;
+    --primary: #C0392B;
+    --primary-dark: #96281B;
+    --gold: #D4AC0D;
+    --gold-light: #F9E79F;
+    --green: #1E8449;
+    --green-light: #D5F5E3;
+    --red-light: #FADBD8;
+    --text: #2C2C2C;
+    --text-mid: #555;
+    --text-light: #888;
+    --border: #E8D5B0;
+    --shadow: 0 4px 20px rgba(0,0,0,0.12);
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    text-align: center;
+    padding: 28px 20px 22px;
+    background: var(--primary);
+    border-radius: var(--radius);
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .app-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 12px);
+  }
+  .app-title {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 4px;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.3);
+  }
+  .app-subtitle {
+    color: #FFE5E5;
+    font-size: 1.05rem;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  /* ── SETUP PANEL ── */
+  #setup-panel {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .api-box {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .api-box label {
+    display: block;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--primary);
+  }
+  .api-box input {
+    width: 100%;
+    padding: 14px 18px;
+    font-size: 1.1rem;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: #FFFEF8;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .api-box input:focus { border-color: var(--primary); }
+  .api-hint {
+    margin-top: 8px;
+    font-size: 0.95rem;
+    color: var(--text-light);
+  }
+
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .topic-card {
+    background: var(--card);
+    border: 3px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  .topic-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .topic-card.selected {
+    border-color: var(--primary);
+    background: #FFF0EE;
+    box-shadow: 0 0 0 3px rgba(192,57,43,0.2);
+  }
+  .topic-icon { font-size: 2.8rem; margin-bottom: 10px; }
+  .topic-name { font-family: 'Noto Serif TC', serif; font-size: 1.25rem; font-weight: 700; }
+  .topic-desc { font-size: 0.9rem; color: var(--text-mid); margin-top: 4px; }
+
+  .difficulty-row {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 28px;
+  }
+  .diff-btn {
+    flex: 1; min-width: 100px;
+    padding: 14px 10px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+  .diff-btn.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+
+  .start-btn {
+    display: block;
+    width: 100%;
+    padding: 20px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1.5rem;
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 700;
+    letter-spacing: 3px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(192,57,43,0.35);
+    transition: all 0.2s;
+  }
+  .start-btn:hover { background: var(--primary-dark); transform: translateY(-2px); }
+  .start-btn:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; transform: none; }
+
+  /* ── QUIZ PANEL ── */
+  #quiz-panel { max-width: 800px; margin: 0 auto; display: none; }
+
+  .quiz-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px 24px;
+    margin-bottom: 20px;
+    border: 2px solid var(--border);
+    box-shadow: var(--shadow);
+    flex-wrap: wrap; gap: 10px;
+  }
+  .quiz-meta-item { text-align: center; }
+  .quiz-meta-label { font-size: 0.9rem; color: var(--text-light); }
+  .quiz-meta-value { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+
+  .progress-bar-wrap {
+    background: #E8D5B0;
+    border-radius: 10px;
+    height: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--primary));
+    border-radius: 10px;
+    transition: width 0.4s ease;
+  }
+
+  .question-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 32px 30px;
+    border: 2px solid var(--border);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .question-tag {
+    display: inline-block;
+    background: var(--gold-light);
+    color: #7D6608;
+    border-radius: 8px;
+    padding: 4px 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .question-text {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 1.55rem;
+    line-height: 1.8;
+    font-weight: 700;
+    color: var(--text);
+    min-height: 60px;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 22px;
+  }
+  @media(max-width: 520px) { .options-grid { grid-template-columns: 1fr; } }
+
+  .option-btn {
+    padding: 18px 20px;
+    border: 2.5px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+    font-size: 1.2rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 500;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    color: var(--text);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #FFF0EE; }
+  .option-btn .opt-label {
+    min-width: 32px; height: 32px;
+    background: #F0E6D0;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 1rem; flex-shrink: 0;
+  }
+  .option-btn.correct { border-color: var(--green); background: var(--green-light); }
+  .option-btn.correct .opt-label { background: var(--green); color: #fff; }
+  .option-btn.wrong { border-color: var(--primary); background: var(--red-light); }
+  .option-btn.wrong .opt-label { background: var(--primary); color: #fff; }
+  .option-btn:disabled { cursor: default; }
+
+  .feedback-box {
+    margin-top: 18px;
+    padding: 18px 22px;
+    border-radius: 14px;
+    font-size: 1.1rem;
+    line-height: 1.7;
+    display: none;
+  }
+  .feedback-box.correct { background: var(--green-light); border: 2px solid var(--green); color: #145A32; }
+  .feedback-box.wrong { background: var(--red-light); border: 2px solid var(--primary); color: #7B241C; }
+
+  .next-btn {
+    display: block; width: 100%;
+    padding: 18px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1.3rem;
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: none;
+  }
+  .next-btn:hover { background: var(--primary-dark); }
+
+  .loading-overlay {
+    text-align: center;
+    padding: 60px 20px;
+    display: none;
+  }
+  .spinner {
+    width: 56px; height: 56px;
+    border: 5px solid #E8D5B0;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 1.2rem; color: var(--text-mid); }
+
+  /* ── RESULT PANEL ── */
+  #result-panel {
+    max-width: 700px; margin: 0 auto; display: none; text-align: center;
+  }
+  .result-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 44px 32px;
+    border: 2px solid var(--border);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .result-emoji { font-size: 4rem; margin-bottom: 16px; }
+  .result-title {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 12px;
+  }
+  .result-score { font-size: 4rem; font-weight: 900; color: var(--primary); }
+  .result-total { font-size: 1.2rem; color: var(--text-mid); margin-top: 4px; }
+  .result-msg { font-size: 1.2rem; margin-top: 20px; line-height: 1.8; color: var(--text-mid); }
+  .restart-btn {
+    display: inline-block;
+    margin-top: 24px;
+    padding: 18px 48px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1.3rem;
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(192,57,43,0.3);
+    transition: all 0.2s;
+  }
+  .restart-btn:hover { background: var(--primary-dark); transform: translateY(-2px); }
+
+  .section-title {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 24px;
+    background: var(--primary);
+    border-radius: 3px;
+  }
+
+  .error-box {
+    background: var(--red-light);
+    border: 2px solid var(--primary);
+    border-radius: 12px;
+    padding: 16px 20px;
+    font-size: 1.05rem;
+    color: #7B241C;
+    margin-top: 16px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="app-title">🎯 長者益智問答</div>
+  <div class="app-subtitle">動動腦筋・保持年輕</div>
+</div>
+
+<!-- SETUP -->
+<div id="setup-panel">
+
+  <div class="api-box">
+    <label>🔑 輸入 Google AI Studio API Key</label>
+    <input type="password" id="api-key-input" placeholder="請貼上你的 Gemini API Key…">
+    <div class="api-hint">在 <strong>aistudio.google.com</strong> 免費取得 API Key</div>
+    <div class="error-box" id="api-error"></div>
+  </div>
+
+  <div class="section-title">選擇題目類別</div>
+  <div class="topic-grid" id="topic-grid">
+    <div class="topic-card" data-topic="chinese">
+      <div class="topic-icon">🈳</div>
+      <div class="topic-name">中文</div>
+      <div class="topic-desc">成語、字義、文學</div>
+    </div>
+    <div class="topic-card" data-topic="english">
+      <div class="topic-icon">🔤</div>
+      <div class="topic-name">英文</div>
+      <div class="topic-desc">詞彙、文法、常識</div>
+    </div>
+    <div class="topic-card" data-topic="math">
+      <div class="topic-icon">🔢</div>
+      <div class="topic-name">數學</div>
+      <div class="topic-desc">計算、幾何、生活數學</div>
+    </div>
+    <div class="topic-card" data-topic="hknews">
+      <div class="topic-icon">🏙️</div>
+      <div class="topic-name">香港時事</div>
+      <div class="topic-desc">地理、歷史、文化</div>
+    </div>
+    <div class="topic-card" data-topic="memory">
+      <div class="topic-icon">🧠</div>
+      <div class="topic-name">記憶與邏輯</div>
+      <div class="topic-desc">推理、記憶、腦筋急轉彎</div>
+    </div>
+  </div>
+
+  <div class="section-title">選擇難度</div>
+  <div class="difficulty-row">
+    <button class="diff-btn active" data-diff="easy">😊 簡單</button>
+    <button class="diff-btn" data-diff="medium">🤔 中等</button>
+    <button class="diff-btn" data-diff="hard">💪 挑戰</button>
+  </div>
+
+  <button class="start-btn" id="start-btn" disabled>開始挑戰！</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz-panel">
+  <div class="quiz-meta">
+    <div class="quiz-meta-item">
+      <div class="quiz-meta-label">題目</div>
+      <div class="quiz-meta-value" id="q-num">1 / 50</div>
+    </div>
+    <div class="quiz-meta-item">
+      <div class="quiz-meta-label">類別</div>
+      <div class="quiz-meta-value" id="q-topic-name">—</div>
+    </div>
+    <div class="quiz-meta-item">
+      <div class="quiz-meta-label">答對</div>
+      <div class="quiz-meta-value" id="q-score">0</div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">AI 正在出題，請稍候…</div>
+  </div>
+
+  <div id="question-area" style="display:none">
+    <div class="question-card">
+      <span class="question-tag" id="q-tag">第 1 題</span>
+      <div class="question-text" id="q-text">—</div>
+      <div class="options-grid" id="options-grid"></div>
+      <div class="feedback-box" id="feedback-box"></div>
+    </div>
+    <button class="next-btn" id="next-btn">下一題 →</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result-panel">
+  <div class="result-card">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <div class="result-title">完成挑戰！</div>
+    <div class="result-score" id="final-score">0</div>
+    <div class="result-total" id="final-total">共 50 題</div>
+    <div class="result-msg" id="result-msg"></div>
+    <button class="restart-btn" onclick="restartGame()">再玩一次 🔄</button>
+  </div>
+</div>
+
+<script>
+// ── State ──
+let apiKey = '';
+let selectedTopic = '';
+let selectedDiff = 'easy';
+let questionBank = [];
+let currentIndex = 0;
+let score = 0;
+const TOTAL = 50;
+
+const TOPIC_LABELS = {
+  chinese: '中文', english: '英文', math: '數學',
+  hknews: '香港時事', memory: '記憶與邏輯'
+};
+
+const TOPIC_PROMPTS = {
+  chinese: `你係一位香港中文老師，請出一道關於中文嘅選擇題，可以係成語、字義、詞語、文學常識。`,
+  english: `You are an English teacher in Hong Kong. Create a multiple choice question about English vocabulary, grammar, or common expressions suitable for elderly learners.`,
+  math: `你係一位香港數學老師，請出一道生活化嘅數學選擇題，例如計算、幾何、百分比或日常生活數學。`,
+  hknews: `你係一位香港本地通識老師，請出一道關於香港嘅選擇題，可以係香港地理、歷史、文化、著名地標或生活常識。`,
+  memory: `你係一位腦訓練專家，請出一道考驗記憶力或邏輯推理嘅選擇題，例如數字規律、圖形邏輯、簡單推理或腦筋急轉彎。`
+};
+
+const DIFF_LABELS = { easy: '簡單', medium: '中等', hard: '挑戰' };
+
+// ── Setup UI ──
+document.querySelectorAll('.topic-card').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('.topic-card').forEach(x => x.classList.remove('selected'));
+    c.classList.add('selected');
+    selectedTopic = c.dataset.topic;
+    updateStartBtn();
+  });
+});
+document.querySelectorAll('.diff-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    selectedDiff = b.dataset.diff;
+  });
+});
+document.getElementById('api-key-input').addEventListener('input', e => {
+  apiKey = e.target.value.trim();
+  updateStartBtn();
+});
+function updateStartBtn() {
+  document.getElementById('start-btn').disabled = !(apiKey && selectedTopic);
+}
+document.getElementById('start-btn').addEventListener('click', startGame);
+
+// ── Game Logic ──
+async function startGame() {
+  const errBox = document.getElementById('api-error');
+  errBox.style.display = 'none';
+  document.getElementById('setup-panel').style.display = 'none';
+  document.getElementById('quiz-panel').style.display = 'block';
+  document.getElementById('q-topic-name').textContent = TOPIC_LABELS[selectedTopic];
+
+  questionBank = [];
+  currentIndex = 0;
+  score = 0;
+  updateMeta();
+  await loadNextQuestion();
+}
+
+async function loadNextQuestion() {
+  showLoading(true);
+  try {
+    const q = await fetchQuestion(currentIndex + 1);
+    questionBank.push(q);
+    showLoading(false);
+    renderQuestion(q);
+  } catch(e) {
+    showLoading(false);
+    document.getElementById('setup-panel').style.display = 'block';
+    document.getElementById('quiz-panel').style.display = 'none';
+    const errBox = document.getElementById('api-error');
+    errBox.textContent = '❌ 出現錯誤：' + (e.message || '請檢查 API Key 及網絡連線');
+    errBox.style.display = 'block';
+  }
+}
+
+async function fetchQuestion(qNum) {
+  const diffText = { easy:'簡單（適合長者）', medium:'中等', hard:'困難' }[selectedDiff];
+  const basePrompt = TOPIC_PROMPTS[selectedTopic];
+
+  const systemPrompt = `你係一個專為75歲或以上長者設計嘅問答出題 AI。
+請嚴格用以下 JSON 格式回覆，唔好有其他文字：
+{
+  "question": "題目文字",
+  "options": ["A. 選項一", "B. 選項二", "C. 選項三", "D. 選項四"],
+  "answer": "A",
+  "explanation": "解釋點解係呢個答案（一兩句話）"
+}
+難度：${diffText}
+題目要清晰易讀，文字唔好太長，適合長者理解。
+這是第 ${qNum} 題，請出一道不重複嘅新題目。`;
+
+  const userMsg = basePrompt;
+
+  const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: systemPrompt + '\n\n' + userMsg }] }],
+      generationConfig: { temperature: 0.8, maxOutputTokens: 600 }
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+  }
+
+  const data = await resp.json();
+  let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  raw = raw.replace(/```json|```/g, '').trim();
+
+  // Extract JSON
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error('AI 回應格式錯誤，請重試');
+  return JSON.parse(match[0]);
+}
+
+function renderQuestion(q) {
+  document.getElementById('question-area').style.display = 'block';
+  document.getElementById('q-tag').textContent = `第 ${currentIndex + 1} 題`;
+  document.getElementById('q-text').textContent = q.question;
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  const labels = ['A', 'B', 'C', 'D'];
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="opt-label">${labels[i]}</span><span>${opt.replace(/^[A-D]\.\s*/, '')}</span>`;
+    btn.addEventListener('click', () => handleAnswer(btn, labels[i], q));
+    grid.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback-box');
+  fb.style.display = 'none';
+  fb.className = 'feedback-box';
+  document.getElementById('next-btn').style.display = 'none';
+}
+
+function handleAnswer(btn, chosen, q) {
+  // Disable all
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+  const correct = q.answer.charAt(0).toUpperCase();
+  const isCorrect = chosen === correct;
+
+  document.querySelectorAll('.option-btn').forEach(b => {
+    const lbl = b.querySelector('.opt-label').textContent;
+    if (lbl === correct) b.classList.add('correct');
+  });
+  if (!isCorrect) btn.classList.add('wrong');
+
+  const fb = document.getElementById('feedback-box');
+  fb.style.display = 'block';
+  if (isCorrect) {
+    score++;
+    fb.className = 'feedback-box correct';
+    fb.textContent = '✅ 答對了！' + (q.explanation ? '　' + q.explanation : '');
+  } else {
+    fb.className = 'feedback-box wrong';
+    fb.textContent = `❌ 答案係 ${correct}。${q.explanation ? '　' + q.explanation : ''}`;
+  }
+
+  document.getElementById('q-score').textContent = score;
+  updateMeta();
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.style.display = 'block';
+  nextBtn.textContent = currentIndex + 1 >= TOTAL ? '查看成績 🏆' : '下一題 →';
+}
+
+document.getElementById('next-btn').addEventListener('click', () => {
+  currentIndex++;
+  if (currentIndex >= TOTAL) {
+    showResult();
+  } else {
+    updateMeta();
+    loadNextQuestion();
+  }
+});
+
+function updateMeta() {
+  document.getElementById('q-num').textContent = `${Math.min(currentIndex + 1, TOTAL)} / ${TOTAL}`;
+  document.getElementById('q-score').textContent = score;
+  const pct = (currentIndex / TOTAL) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function showLoading(on) {
+  document.getElementById('loading').style.display = on ? 'block' : 'none';
+  document.getElementById('question-area').style.display = on ? 'none' : 'block';
+}
+
+function showResult() {
+  document.getElementById('quiz-panel').style.display = 'none';
+  document.getElementById('result-panel').style.display = 'block';
+
+  const pct = Math.round(score / TOTAL * 100);
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-total').textContent = `共 ${TOTAL} 題，答對 ${pct}%`;
+
+  let emoji, msg;
+  if (pct >= 90) { emoji = '🏆'; msg = '非常出色！頭腦靈活，記憶力強，繼續保持！'; }
+  else if (pct >= 70) { emoji = '🌟'; msg = '做得很好！成績優秀，繼續練習！'; }
+  else if (pct >= 50) { emoji = '👏'; msg = '不錯呀！繼續努力，下次一定更好！'; }
+  else { emoji = '💪'; msg = '繼續加油！多練習，腦筋會越來越靈活的！'; }
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-msg').textContent = msg;
+}
+
+function restartGame() {
+  document.getElementById('result-panel').style.display = 'none';
+  document.getElementById('setup-panel').style.display = 'block';
+}
+</script>
+</body>
+</html>
